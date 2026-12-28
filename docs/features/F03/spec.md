@@ -30,7 +30,7 @@ A trava serializa as compras de um mesmo evento, então as ocupadas nunca passam
 | 0004 | recusado | 30 a 40 s |
 | outros | recusado | 2 a 5 s |
 
-O critério exige confirmação em até 5 s **incluindo o processamento**. Por isso o prazo rápido é sorteado entre 2 e 4 s, e o lento entre 30 e 39 s. O worker consulta a fila a cada 250 ms.
+O critério exige confirmação em até 5 s **incluindo o processamento**. Por isso o prazo rápido é sorteado entre 2,2 e 3,2 s, e o lento entre 31,5 e 37 s. A folga nas pontas absorve o processamento e pequenos ajustes de relógio da máquina virtual do Docker. O worker consulta a fila a cada 250 ms.
 
 O prazo é multiplicado por `GATEWAY_DELAY_SCALE`.
 
