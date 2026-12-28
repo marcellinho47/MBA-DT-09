@@ -44,15 +44,39 @@ test('compra que esperou a trava enxerga a vaga ocupada pela transação anterio
   assert.equal(await totalTickets(event.id), 1);
 });
 
+test('redução de lotação que esperou a trava enxerga as vagas ocupadas antes dela', async () => {
+  const event = await createTestEvent(pool, { capacity: 2 });
+  const { late } = await withTransaction(pool, async (client) => {
+    await lockEvent(client, event.id);
+    const late = postForm(app, `/organizador/eventos/${event.id}/editar`, {
+      name: 'Tarde', startsAt: toDateTimeInput(event.startsAt), venue: 'Teatro', price: '100,00', capacity: '1',
+    }, organizer);
+    await delay(300);
+    await client.query(
+      `INSERT INTO tickets (id, code, event_id, buyer_email, channel, price_cents)
+       VALUES ('tkt_a', 'AAAAAAAA', $1, 'a@b.test', 'partner', 100), ('tkt_b', 'BBBBBBBB', $1, 'a@b.test', 'partner', 100)`,
+      [event.id],
+    );
+    return { late };
+  });
+  assert.equal((await late).statusCode, 422);
+  assert.equal((await findEvent(pool, event.id))?.capacity, 2);
+});
+
 test('reduzir a lotação durante compras nunca deixa ocupadas acima dela, em 10 rodadas', async () => {
   for (let round = 0; round < 10; round += 1) {
     const event = await createTestEvent(pool, { capacity: 20 });
-    const reduce = (capacity: number) => postForm(app, `/organizador/eventos/${event.id}/editar`, {
+    const resize = (capacity: number) => postForm(app, `/organizador/eventos/${event.id}/editar`, {
       name: 'Rajada', startsAt: toDateTimeInput(event.startsAt), venue: 'Teatro', price: '100,00', capacity: String(capacity),
     }, organizer);
-    const purchases = Array.from({ length: 15 }, () => buy(event.id));
-    const edits = [12, 8, 5].map(reduce);
-    await Promise.all([...purchases, ...edits, ...Array.from({ length: 15 }, () => buy(event.id))]);
+    // Compras em sequência em vários compradores, com as reduções no meio delas.
+    const buyer = async () => {
+      for (let i = 0; i < 5; i += 1) await buy(event.id);
+    };
+    const reducer = async () => {
+      for (const capacity of [15, 12, 9, 6]) await resize(capacity);
+    };
+    await Promise.all([...Array.from({ length: 5 }, buyer), reducer()]);
     const { capacity } = (await findEvent(pool, event.id))!;
     const occupied = await countOccupied(pool, event.id);
     assert.ok(occupied <= capacity, `${occupied} ocupadas para lotação ${capacity}`);
