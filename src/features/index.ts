@@ -1,5 +1,6 @@
 import type { FeaturePlugin } from '../app.ts';
 import { accounts } from './accounts/routes.ts';
+import { cancellation } from './cancellation/routes.ts';
 import { checkin } from './checkin/routes.ts';
 import { events } from './events/routes.ts';
 import { partnerApi } from './partner-api/routes.ts';
@@ -10,6 +11,7 @@ export const features: FeaturePlugin[] = [
   accounts,
   events,
   tickets,
+  cancellation,
   partnerApi,
   checkin,
 ];
