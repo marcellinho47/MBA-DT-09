@@ -14,14 +14,15 @@ export function isValidCardNumber(value: unknown): value is string {
 
 /**
  * Resultado e prazo, em segundos, que o gateway simulado dá ao cartão. O prazo fica abaixo
- * do máximo do contrato (5 s e 40 s) para sobrar tempo de processar.
+ * do máximo do contrato (5 s e 40 s) para sobrar tempo de processar. O sorteio também evita as
+ * bordas do intervalo: o relógio da VM do Docker Desktop pode adiantar e recuar cerca de 1 s.
  */
 export function simulateGateway(cardNumber: string): { outcome: PaymentOutcome; delaySeconds: number } {
   const suffix = cardNumber.slice(-4);
   const slow = suffix === '0003' || suffix === '0004';
   return {
     outcome: suffix === '0001' || suffix === '0003' ? 'approved' : 'declined',
-    delaySeconds: slow ? 30 + Math.random() * 9 : 2 + Math.random() * 2,
+    delaySeconds: slow ? 31.5 + Math.random() * 5.5 : 2.2 + Math.random(),
   };
 }
 
