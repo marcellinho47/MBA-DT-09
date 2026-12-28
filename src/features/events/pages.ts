@@ -45,6 +45,14 @@ function eventForm(action: string, submit: string, fields: EventFields): Html {
 </form>`;
 }
 
+/**
+ * Depois de um envio, troca o endereço da ação pelo da página, sem navegar. Assim, recarregar
+ * não reenvia o formulário e o endereço copiado abre a página.
+ */
+function restoreAddress(request: FastifyRequest, url: string): Html | false {
+  return request.method === 'POST' && html`<script>history.replaceState(null, "", "${url}")</script>`;
+}
+
 /** Vitrine com os eventos publicados. */
 export async function sendShowcase(
   request: FastifyRequest,
@@ -77,7 +85,8 @@ export async function sendEventPage(
 <p>Data: ${formatDateTime(event.startsAt)}<br>
 Local: ${event.venue}<br>
 Preço: ${formatPrice(event.priceCents)}</p>
-${section}`, status);
+${section}
+${restoreAddress(request, `/eventos/${event.id}`)}`, status);
 }
 
 /** Lista de eventos do organizador. */
@@ -147,5 +156,6 @@ ${dashboardSection}
 ${checkinSection}
 ${event.status !== 'cancelled' && html`<h2>Editar evento</h2>
 ${eventForm(`${url}/editar`, 'Salvar', fields ?? current)}`}
-${cancelSection}`, status);
+${cancelSection}
+${restoreAddress(request, url)}`, status);
 }

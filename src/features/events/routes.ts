@@ -41,6 +41,16 @@ export const events: FeaturePlugin = async (app, { pool }) => {
     sendManagePage(request, reply, pool, await loadOwnedEvent(pool, request)),
   );
 
+  // Endereços de envio abertos direto (histórico, link copiado) levam à página correspondente.
+  for (const action of ['editar', 'publicar', 'cancelar', 'check-in']) {
+    app.get(`/organizador/eventos/:id/${action}`, organizerOnly, async (request, reply) =>
+      reply.redirect(`/organizador/eventos/${encodeURIComponent(eventIdParam(request))}`),
+    );
+  }
+  app.get('/eventos/:id/comprar', async (request, reply) =>
+    reply.redirect(`/eventos/${encodeURIComponent(eventIdParam(request))}`),
+  );
+
   /** Falha reexibe a gestão com o problema; sucesso volta para ela. */
   function answerChange(
     request: FastifyRequest,
