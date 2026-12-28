@@ -1,4 +1,10 @@
-import Fastify, { type FastifyError, type FastifyInstance, type FastifyPluginAsync } from 'fastify';
+import Fastify, {
+  type FastifyError,
+  type FastifyInstance,
+  type FastifyPluginAsync,
+  type FastifyReply,
+  type FastifyRequest,
+} from 'fastify';
 import type { Pool } from 'pg';
 import { installAuth } from './auth.ts';
 import type { Config } from './config.ts';
@@ -33,12 +39,14 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     }
   });
 
-  app.setNotFoundHandler((request, reply) =>
-    sendPage(request, reply, 'Página não encontrada', html`<p>O endereço não existe.</p>`, 404),
-  );
+  const sendNotFound = (request: FastifyRequest, reply: FastifyReply) =>
+    sendPage(request, reply, 'Página não encontrada', html`<p>O endereço não existe.</p>`, 404);
+
+  app.setNotFoundHandler(sendNotFound);
 
   app.setErrorHandler<FastifyError>((error, request, reply) => {
     const status = error.statusCode ?? 500;
+    if (status === 404) return sendNotFound(request, reply);
     if (status >= 400 && status < 500) {
       return sendPage(request, reply, 'Requisição inválida', html`<p>Não foi possível entender a requisição.</p>`, status);
     }
