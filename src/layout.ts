@@ -22,6 +22,7 @@ input { display: block; padding: 0.4rem; width: 100%; max-width: 24rem; box-sizi
 <nav>
 <a href="/">Catraca</a>
 ${user?.role === 'organizer' && html`<a href="/organizador">Área do organizador</a>`}
+${user?.role === 'participant' && html`<a href="/meus-ingressos">Meus ingressos</a>`}
 ${user
   ? html`<span>${user.name}</span>
 <form method="post" action="/sair"><button type="submit">Sair</button></form>`
