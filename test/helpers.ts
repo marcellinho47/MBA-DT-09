@@ -4,9 +4,12 @@ import type { Pool } from 'pg';
 import { buildApp } from '../src/app.ts';
 import { loadConfig, type Config } from '../src/config.ts';
 import { createPool } from '../src/db.ts';
+import { createEvent, findEvent, type Event, type EventStatus } from '../src/features/events/events.ts';
+import { processDuePayments } from '../src/features/tickets/gateway.ts';
+import { findTicket, purchaseTicket, type Ticket, type TicketChannel, type TicketStatus } from '../src/features/tickets/tickets.ts';
 import { newId } from '../src/ids.ts';
 import { migrate } from '../src/migrate.ts';
-import { seed } from '../src/seed.ts';
+import { seed, seedAccounts } from '../src/seed.ts';
 
 export type TestApp = { app: FastifyInstance; pool: Pool; config: Config };
 
@@ -74,4 +77,78 @@ export async function login(
 export async function signup(app: FastifyInstance, name = 'Participante'): Promise<string> {
   const email = `${newId('p')}@catraca.test`;
   return sessionCookie(await postForm(app, '/cadastro', { name, email, password: 'senha-de-teste' }));
+}
+
+/** Cartões do gateway simulado, pelo resultado e prazo. */
+export const cards = {
+  approved: '4111111111110001',
+  declined: '4111111111110002',
+  slowApproved: '4111111111110003',
+  slowDeclined: '4111111111110004',
+  other: '4111111111119999',
+};
+
+async function userIdByEmail(pool: Pool, email: string): Promise<string> {
+  const { rows } = await pool.query<{ id: string }>('SELECT id FROM users WHERE email = $1', [email]);
+  if (!rows[0]) throw new Error(`Conta inexistente: ${email}`);
+  return rows[0].id;
+}
+
+/** Cria um evento direto no banco: publicado, do organizador A, com lotação 10 e preço de R$ 100,00. */
+export async function createTestEvent(
+  pool: Pool,
+  options: {
+    name?: string; capacity?: number; priceCents?: number; status?: EventStatus; startsAt?: Date; organizerEmail?: string;
+  } = {},
+): Promise<Event> {
+  const organizerId = await userIdByEmail(pool, options.organizerEmail ?? seedAccounts.organizerA.email);
+  const id = await createEvent(pool, organizerId, {
+    name: options.name ?? 'Evento de teste',
+    startsAt: options.startsAt ?? new Date('2090-01-31T23:00:00Z'),
+    venue: 'Teatro Azul',
+    capacity: options.capacity ?? 10,
+    priceCents: options.priceCents ?? 10000,
+  });
+  await pool.query('UPDATE events SET status = $2 WHERE id = $1', [id, options.status ?? 'published']);
+  return (await findEvent(pool, id))!;
+}
+
+/**
+ * Faz o gateway responder agora, sem esperar o prazo: a um ingresso ou a todos os pendentes.
+ * Nos testes o worker não roda, a menos que a aplicação chame `listen`.
+ */
+export async function settlePayments(pool: Pool, ticketId?: string): Promise<void> {
+  await pool.query(
+    'UPDATE payments SET due_at = now() WHERE processed_at IS NULL AND ($1::text IS NULL OR ticket_id = $1)',
+    [ticketId ?? null],
+  );
+  await processDuePayments(pool);
+}
+
+/**
+ * Compra um ingresso em evento publicado e o leva ao status pedido (padrão: confirmado).
+ * No canal `web`, `buyerEmail` precisa ser de uma conta; o padrão é a participante da seed.
+ * Para evento cancelado, crie os ingressos antes de cancelar.
+ */
+export async function createTestTicket(
+  { pool, config }: Pick<TestApp, 'pool' | 'config'>,
+  eventId: string,
+  options: { status?: TicketStatus; channel?: TicketChannel; buyerEmail?: string; checkedIn?: boolean } = {},
+): Promise<Ticket> {
+  const { status = 'confirmed', channel = 'web', buyerEmail = seedAccounts.participant.email } = options;
+  const purchase = await purchaseTicket({ pool, config }, {
+    eventId,
+    buyer: { userId: channel === 'web' ? await userIdByEmail(pool, buyerEmail) : null, email: buyerEmail },
+    channel,
+    cardNumber: status === 'declined' ? cards.declined : cards.approved,
+  });
+  if (purchase.result !== 'ok') throw new Error(`Compra recusada: ${purchase.result}`);
+  const { id } = purchase.ticket;
+
+  if (status === 'confirmed' || status === 'declined' || status === 'refunded') await settlePayments(pool, id);
+  if (status === 'refunded' || status === 'cancelled') {
+    await pool.query('UPDATE tickets SET status = $2 WHERE id = $1', [id, status]);
+  }
+  if (options.checkedIn) await pool.query('UPDATE tickets SET checked_in_at = now() WHERE id = $1', [id]);
+  return (await findTicket(pool, id))!;
 }

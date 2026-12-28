@@ -1,7 +1,7 @@
 export type Config = {
   databaseUrl: string;
   partnerApiKey: string;
-  gatewayMode: string;
+  gatewayMode: 'simulated';
   gatewayDelayScale: number;
 };
 
@@ -14,10 +14,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error('GATEWAY_DELAY_SCALE inválida');
   }
 
+  const gatewayMode = env.GATEWAY_MODE || 'simulated';
+  if (gatewayMode !== 'simulated') {
+    throw new Error(`GATEWAY_MODE inválido: "${gatewayMode}". O único modo disponível é "simulated".`);
+  }
+
   return {
     databaseUrl,
     partnerApiKey: env.PARTNER_API_KEY || 'catraca-partner-key',
-    gatewayMode: env.GATEWAY_MODE || 'simulated',
+    gatewayMode,
     gatewayDelayScale,
   };
 }
