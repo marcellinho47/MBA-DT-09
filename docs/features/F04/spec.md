@@ -23,3 +23,35 @@ Plugin em `src/features/partner-api/`, sem tocar em arquivos de outras features 
 - A compra usa `purchaseTicket` com canal `partner` e `user_id` nulo. Nenhuma regra de vaga é reimplementada aqui.
 - Erros do plugin são sempre JSON.
 - A listagem calcula vagas em uma única consulta.
+
+## Formato fixo
+
+`GET /api/partner/events`
+
+```json
+[
+  {
+    "id": "evt_8f2k",
+    "name": "Jazz no Porão",
+    "startsAt": "2026-12-05T21:00:00-03:00",
+    "priceCents": 10000,
+    "availableSeats": 2
+  }
+]
+```
+
+`POST /api/partner/events/:eventId/purchases`, com os dois campos obrigatórios. Campos extras são ignorados.
+
+```json
+{ "buyerEmail": "ana@example.com", "cardNumber": "4000000000000001" }
+```
+
+```json
+{ "ticketId": "tkt_51xq", "code": "K7Q2M9XA", "status": "pending" }
+```
+
+`GET /api/partner/tickets/:ticketId`
+
+```json
+{ "ticketId": "tkt_51xq", "code": "K7Q2M9XA", "eventId": "evt_8f2k", "status": "confirmed", "checkedIn": false }
+```
