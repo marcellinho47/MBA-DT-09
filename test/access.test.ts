@@ -17,7 +17,9 @@ test('participante recebe 403 e os dois organizadores entram', async () => {
   assert.doesNotMatch(forbidden.body, /Nenhum evento criado/);
 
   for (const account of [seedAccounts.organizerA, seedAccounts.organizerB]) {
-    assert.equal((await getPage(app, '/organizador', await login(app, account))).statusCode, 200);
+    const allowed = await getPage(app, '/organizador', await login(app, account));
+    assert.equal(allowed.statusCode, 200);
+    assert.match(allowed.body, /Nenhum evento criado/);
   }
 });
 
