@@ -167,18 +167,23 @@ test('dois cancelamentos simultâneos: um conclui e o outro responde 409', async
 });
 
 test('cancelar no meio de 20 compras simultâneas não deixa ingresso ativo, em 10 rodadas', async () => {
+  let sold = 0;
   for (let round = 0; round < 10; round += 1) {
     const event = await createTestEvent(pool, { capacity: 50 });
-    const purchases = Array.from({ length: 20 }, () => buy(event.id));
-    // Espera a primeira venda para o cancelamento cair no meio da rajada.
-    await Promise.race(purchases);
-    const [cancelled, ...sales] = await Promise.all([cancel(event.id, organizer), ...purchases]);
+    // O cancelamento entra na fila em uma posição diferente a cada rodada.
+    const early = Array.from({ length: round }, () => buy(event.id));
+    const cancelling = cancel(event.id, organizer);
+    const late = Array.from({ length: 20 - round }, () => buy(event.id));
+    const [cancelled, ...sales] = await Promise.all([cancelling, ...early, ...late]);
     assert.equal(cancelled.statusCode, 200);
+    sold += sales.filter((sale) => sale.statusCode === 303).length;
     for (const { statusCode } of sales) assert.ok([303, 404].includes(statusCode), String(statusCode));
     assert.equal(await activeTickets(event.id), 0);
     await settlePayments(pool);
     assert.equal(await activeTickets(event.id), 0);
   }
+  // Sem vendas dos dois lados do cancelamento, a corrida não teria acontecido.
+  assert.ok(sold > 0 && sold < 200, `${sold} vendas em 200 tentativas`);
 });
 
 test('cancelar enquanto o worker processa os mesmos ingressos não trava nem deixa ativo, em 10 rodadas', async () => {
