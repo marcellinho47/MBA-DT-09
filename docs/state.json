@@ -3,7 +3,7 @@
   "features": {
     "F01": { "name": "Base, contas e acesso", "wave": 1, "status": "done", "latestReport": "docs/features/F01/reports/01.md" },
     "F02": { "name": "Eventos e vitrine", "wave": 2, "status": "done", "latestReport": "docs/features/F02/reports/01.md" },
-    "F03": { "name": "Compra, gateway e meus ingressos", "wave": 3, "status": "in_progress", "latestReport": null },
+    "F03": { "name": "Compra, gateway e meus ingressos", "wave": 3, "status": "done", "latestReport": "docs/features/F03/reports/01.md" },
     "F04": { "name": "API de parceiros", "wave": 4, "status": "pending", "latestReport": null },
     "F05": { "name": "Check-in", "wave": 4, "status": "pending", "latestReport": null },
     "F06": { "name": "Cancelamento e painel", "wave": 4, "status": "pending", "latestReport": null }
