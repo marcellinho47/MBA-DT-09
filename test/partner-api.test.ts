@@ -203,3 +203,10 @@ test('vitrine e API disputam as mesmas vagas, em 10 rodadas', async () => {
     assert.equal(await availableSeats(pool, event.id), 0);
   }
 });
+
+test('id muito longo é tratado como inexistente, com o erro do contrato', async () => {
+  const id = 'x'.repeat(2000);
+  assertReply(await get(`/tickets/${id}`), 404, { error: 'ticket_not_found' });
+  assertReply(await buy(id), 404, { error: 'event_not_available' });
+  assertReply(await get(`/tickets/${id}`, {}), 401, { error: 'unauthorized' });
+});
