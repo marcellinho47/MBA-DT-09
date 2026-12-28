@@ -119,7 +119,7 @@ export async function createTestEvent(
  */
 export async function settlePayments(pool: Pool, ticketId?: string): Promise<void> {
   await pool.query(
-    'UPDATE payments SET due_at = now() WHERE processed_at IS NULL AND ($1::text IS NULL OR ticket_id = $1)',
+    "UPDATE payments SET due_at = now() - interval '1 minute' WHERE processed_at IS NULL AND ($1::text IS NULL OR ticket_id = $1)",
     [ticketId ?? null],
   );
   await processDuePayments(pool);
