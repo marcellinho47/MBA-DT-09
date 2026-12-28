@@ -12,7 +12,8 @@ const testApp = await createTestApp();
 const { pool, config } = testApp;
 
 const statusOf = async (id: string) => (await findTicket(pool, id))?.status;
-const expire = () => pool.query('UPDATE payments SET due_at = now() WHERE processed_at IS NULL');
+// Bem no passado: o relógio da VM do Docker pode recuar mais de 1 s no meio do teste.
+const expire = () => pool.query("UPDATE payments SET due_at = now() - interval '1 minute' WHERE processed_at IS NULL");
 const unprocessed = async () =>
   (await pool.query('SELECT count(*)::int AS total FROM payments WHERE processed_at IS NULL')).rows[0].total;
 

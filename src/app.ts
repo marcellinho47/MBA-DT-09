@@ -24,7 +24,8 @@ function isForeignOrigin(origin: string | undefined, host: string | undefined): 
 
 /** Monta a aplicação sem escutar. Quem chama é dono do pool e o encerra. */
 export function buildApp(deps: AppDeps): FastifyInstance {
-  const app = Fastify({ logger: deps.logger ?? false });
+  // Id longo demais é id inexistente: chega à rota e recebe o 404 dela, não o 414 do roteador.
+  const app = Fastify({ logger: deps.logger ?? false, routerOptions: { maxParamLength: 5000 } });
 
   app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (_request, body, done) => {
     done(null, Object.fromEntries(new URLSearchParams(String(body))));
