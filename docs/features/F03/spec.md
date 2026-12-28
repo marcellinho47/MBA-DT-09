@@ -16,6 +16,8 @@ Entrada: evento, comprador, canal e cartão. Resultado discriminado: `ok` com o 
 4. Conta pendentes e confirmados; sem vaga, `sold_out`.
 5. Insere ingresso, com o preço lido sob a trava, e o pagamento na mesma transação.
 
+Evento publicado cujo início já passou continua à venda: a R02 só exclui rascunho e cancelado.
+
 A trava serializa as compras de um mesmo evento, então as ocupadas nunca passam da lotação. Edição de lotação e cancelamento usam a mesma trava.
 
 ## Gateway simulado
